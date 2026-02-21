@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego Clasificación Contable</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#4e73df,#1cc88a);
+    margin:0;
+    padding:20px;
+    text-align:center;
+    color:white;
+}
+
+h1{
+    margin-bottom:10px;
+}
+
+/* 🔢 REGLAS */
+.rules{
+    background:rgba(255,255,255,0.2);
+    padding:10px;
+    border-radius:10px;
+    margin-bottom:15px;
+    font-weight:bold;
+}
+
+.rules span{
+    display:block;
+    margin:3px;
+}
+
+#score, #progress{
+    font-size:18px;
+    margin:5px;
+}
+
+.container{
+    display:flex;
+    justify-content:space-around;
+    margin-top:20px;
+    flex-wrap:wrap;
+}
+
+.column{
+    background:white;
+    color:black;
+    width:30%;
+    min-height:350px;
+    padding:10px;
+    border-radius:10px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.3);
+}
+
+.column h2{
+    margin-bottom:5px;
+}
+
+.column p{
+    font-size:13px;
+    font-style:italic;
+}
+
+/* TARJETAS */
+.account{
+    background:white;
+    color:#001666;
+    font-weight:bold;
+    margin:6px;
+    padding:8px;
+    border-radius:8px;
+    cursor:grab;
+    font-size:13px;
+    transition:0.3s;
+    box-shadow:0 2px 6px rgba(0,0,0,0.2);
+}
+
+.account:hover{
+    background:#e6f2ff;
+    transform:scale(1.05);
+}
+
+#accountsContainer{
+    margin-top:20px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+
+.correct{
+    background:#28a745 !important;
+    color:white;
+}
+
+.progress-bar{
+    width:80%;
+    background:#ddd;
+    margin:10px auto;
+    border-radius:20px;
+}
+
+.progress-fill{
+    height:20px;
+    background:#ffc107;
+    width:0%;
+    border-radius:20px;
+}
+
+#finalMessage{
+    font-size:22px;
+    margin-top:15px;
+    font-weight:bold;
+    height:30px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎮 Clasificación de Cuentas Contables</h1>
+
+<div class="rules">
+    <span>Activo = Cuentas que empiezan con 1</span>
+    <span>Pasivo = Cuentas que empiezan con 2</span>
+    <span>Capital = Cuentas que empiezan con 3 o 4</span>
+</div>
+
+<div id="score">Puntuación: 0</div>
+<div id="progress">Progreso: 0%</div>
+
+<div class="progress-bar">
+    <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<div class="container">
+
+    <div class="column" ondrop="drop(event,'activo')" ondragover="allowDrop(event)">
+        <h2>ACTIVO</h2>
+        <p>Todo lo que la empresa tiene o le deben</p>
+    </div>
+
+    <div class="column" ondrop="drop(event,'pasivo')" ondragover="allowDrop(event)">
+        <h2>PASIVO</h2>
+        <p>Deudas y obligaciones que tiene la empresa</p>
+    </div>
+
+    <div class="column" ondrop="drop(event,'capital')" ondragover="allowDrop(event)">
+        <h2>CAPITAL</h2>
+        <p>Lo que realmente le pertenece al dueño</p>
+    </div>
+
+</div>
+
+<h3>Arrastra las cuentas a su clasificación correcta:</h3>
+
+<div id="accountsContainer"></div>
+
+<div id="finalMessage"></div>
+
+<script>
+
+let score = 0;
+
+let accounts = [
+
+"1110 CAJA","1120 BANCOS","1130 CLIENTES","1140 DEUDORES DIVERSOS",
+"1150 MERCANCIAS","1160 DOCUMENTOS POR COBRAR","1170 ANTICIPO A PROVEEDORES",
+"1210 TERRENO","1220 EDIFICIOS","1230 MOBILIARIO Y EQUIPO",
+"1240 EQ. DE COMPUTO","1320 PRIMAS DE SEGURO",
+"1330 RENTAS PAGADAS ANT","1340 INTERESES PAGADAS POR ANT",
+"1390 PAPELERIA Y UTILES","1410 PRIMAS DE SEGURO",
+
+"2110 PROVEEDORES","2120 DOCUMENTOS POR PAGAR",
+"2130 ACREEDORES DIVERSOS","2140 ANTICIPO CLIENTE",
+"2150 GASTOS PENDIENTES DE PAGO","2160 IMPUESTOS PENDIENTES DE PAGO",
+"2310 RENTAS COBRADAS POR ANTICIPADO",
+"2320 INTERES COBRADOS POR ANTICIPADO",
+
+"3110 CAPITAL SOCIAL","3120 RESULTADOS DEL EJERCICIO",
+"4100 VENTAS","4110 DESCUENTOS SOBRE VENTAS",
+"4120 COSTO DE VENTAS","4130 GASTOS DE VENTA",
+"4140 GASTOS DE ADMINISTRACION",
+"4150 PRODUCTOS FINANCIEROS",
+"4160 GASTOS FINANCIEROS"
+
+];
+
+let total = accounts.length;
+
+function shuffle(array){
+    for(let i = array.length -1; i>0; i--){
+        let j = Math.floor(Math.random()*(i+1));
+        [array[i],array[j]]=[array[j],array[i]];
+    }
+}
+
+shuffle(accounts);
+
+let container = document.getElementById("accountsContainer");
+
+accounts.forEach((acc,index)=>{
+    let div = document.createElement("div");
+    div.className="account";
+    div.draggable=true;
+    div.id="acc"+index;
+    div.innerText=acc;
+    div.ondragstart=drag;
+    container.appendChild(div);
+});
+
+function allowDrop(ev){ ev.preventDefault(); }
+
+function drag(ev){ ev.dataTransfer.setData("text", ev.target.id); }
+
+function playSound(type){
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    if(type==="correct") oscillator.frequency.value = 600;
+    if(type==="wrong") oscillator.frequency.value = 200;
+    if(type==="win") oscillator.frequency.value = 800;
+
+    oscillator.start();
+    gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.5);
+    oscillator.stop(audioCtx.currentTime + 0.5);
+}
+
+function showMessage(text, color){
+    let msg = document.getElementById("finalMessage");
+    msg.innerText = text;
+    msg.style.color = color;
+
+    setTimeout(()=>{
+        if(score !== total){
+            msg.innerText = "";
+        }
+    },1500);
+}
+
+function drop(ev,type){
+    ev.preventDefault();
+    let data = ev.dataTransfer.getData("text");
+    let element = document.getElementById(data);
+    let number = element.innerText.substring(0,1);
+
+    let correct=false;
+
+    if(number==="1" && type==="activo") correct=true;
+    if(number==="2" && type==="pasivo") correct=true;
+    if((number==="3" || number==="4") && type==="capital") correct=true;
+
+    if(correct){
+        ev.target.appendChild(element);
+        element.classList.add("correct");
+        element.draggable=false;
+        score++;
+        playSound("correct");
+        showMessage("✔ Correcto", "green");
+        updateProgress();
+    } else {
+        playSound("wrong");
+        showMessage("❌ Incorrecto", "red");
+        container.appendChild(element);
+    }
+}
+
+function updateProgress(){
+    let percent = Math.round((score/total)*100);
+    document.getElementById("score").innerText="Puntuación: "+score;
+    document.getElementById("progress").innerText="Progreso: "+percent+"%";
+    document.getElementById("progressFill").style.width=percent+"%";
+
+    if(score===total){
+        playSound("win");
+        document.getElementById("finalMessage").innerText="🎉 FELICIDADES HAS FINALIZADO 🎉";
+        document.getElementById("finalMessage").style.color="yellow";
+    }
+}
+
+</script>
+
+</body>
+</html>
